@@ -87,19 +87,19 @@ createdb olist
 Check the database backup format:
 
 ```bash
-file /path/to/olist_postgres.dump
+file data/olist_postgres_v17.dump
 ```
 
 For a PostgreSQL custom-format backup, restore the database using:
 
 ```bash
-pg_restore --no-owner --no-privileges -d olist /path/to/olist_postgres.dump
+pg_restore --no-owner --no-privileges -d olist data/olist_postgres_v17.dump
 ```
 
 If the backup is a plain-text SQL file, restore it using:
 
 ```bash
-psql -d olist -f /path/to/olist_postgres.dump
+psql -d olist -f data/olist_postgres_v17.dump
 ```
 
 These commands assume PostgreSQL is running and the user has the necessary permissions. The restore procedure may need adjustment depending on the backup format and database configuration.
