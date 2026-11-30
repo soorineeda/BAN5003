@@ -1,12 +1,9 @@
+
 # Identifying the Top Five Product Categories by Sales Revenue at Olist
 
 ## 1. Project Summary
 
-This project analyzes historical Olist sales data to identify the five product categories generating the highest product sales revenue. The results help the VP of Seller Operations identify categories for further seller-support assessment. Revenue rankings alone do not establish which sellers need support or whether an intervention will be effective.
-
-The dataset includes 96,478 delivered orders dated September 15, 2016, through August 29, 2018. The analysis excludes order items with missing or blank product categories and includes 73 valid categories.
-
-The five highest-revenue categories collectively generated **R$5,266,320.62**, representing **40.35%** of the **R$13,050,771.48** total categorized product revenue.
+This project analyzes historical Olist sales data to identify the five product categories generating the highest sales revenue and help the VP of Seller Operations identify categories for further seller-support assessment. The dataset includes 96,478 delivered orders dated September 15, 2016, through August 29, 2018. After excluding order items with missing or blank product categories, the analysis includes 73 valid categories. The five highest-revenue categories collectively generated **R$5,266,320.62**, representing **40.35%** of the **R$13,050,771.48** total categorized product revenue. Revenue rankings alone do not establish which sellers need support or whether an intervention will be effective.
 
 | Rank | Product Category | Distinct Orders | Revenue (R$) |
 |---|---|---:|---:|
@@ -20,9 +17,20 @@ Distinct order counts are calculated separately for each category. An order cont
 
 ## 2. Installation
 
-This project requires Python 3, PostgreSQL, and the Python libraries listed in `requirements.txt`.
+### Prerequisites
 
-Clone the repository and navigate to the project directory.
+- Python 3.14 (tested using Python 3.14.7)
+- PostgreSQL 17 and its command-line tools for restoring the included database backup
+- Git
+
+Ensure that PostgreSQL is running and that `psql`, `createdb`, and `pg_restore` are available in your terminal.
+
+Clone the repository:
+
+```bash
+git clone https://github.com/soorineeda/BAN5003.git
+cd BAN5003
+```
 
 Create a Python virtual environment:
 
@@ -44,88 +52,82 @@ Install the required Python packages:
 python -m pip install -r requirements.txt
 ```
 
-The project uses the following libraries:
+The project uses the following main libraries:
 
 - pandas — Data processing and CSV generation
 - matplotlib — Data visualization
 - psycopg — PostgreSQL database connectivity
 
-All required Python dependencies are pinned to specific versions in `requirements.txt`.
+All installed project dependencies are pinned to their exact versions in `requirements.txt`, generated using `python -m pip freeze` from the tested virtual environment.
 
 ## 3. Data Load
 
-The analysis uses the Olist PostgreSQL database.
-
-Three tables are required:
+The analysis uses three tables from the Olist PostgreSQL database:
 
 - `olist.orders`
 - `olist.order_items`
 - `olist.products`
 
-Only delivered orders with valid product categories are included.
-
-Product categories with missing or blank names are excluded.
+Only delivered orders with valid product categories are included. A total of 1,537 delivered order items with missing or blank product category names are excluded.
 
 Sales revenue is calculated as the sum of product prices, excluding freight charges. Distinct orders are counted within each product category.
 
 ### PostgreSQL Database Setup
 
-The analysis requires the same Olist database backup used by the project team.
+The PostgreSQL custom-format database backup is included in the repository:
 
-The backup file is named:
+`data/olist_postgres_v17.dump`
 
-`olist_postgres.dump`
+No separate dataset download is required.
 
-The database backup must be obtained separately from the project team or from an accessible dataset location provided with the submission.
+The backup uses archive format 1.16, which cannot be read by PostgreSQL 16's `pg_restore`. Use PostgreSQL 17 for the database restoration.
 
-Create the PostgreSQL database:
-
-```bash
-createdb olist
-```
-
-Check the database backup format:
+Create a new database to avoid modifying an existing Olist database:
 
 ```bash
-file data/olist_postgres_v17.dump
+createdb -h localhost -p 5432 -U postgres olist_project
 ```
 
-For a PostgreSQL custom-format backup, restore the database using:
+Restore the included backup:
 
 ```bash
-pg_restore --no-owner --no-privileges -d olist data/olist_postgres_v17.dump
+pg_restore -h localhost -p 5432 -U postgres --no-owner --no-privileges --exit-on-error -d olist_project data/olist_postgres_v17.dump
 ```
 
-If the backup is a plain-text SQL file, restore it using:
+Verify that the database was restored:
 
 ```bash
-psql -d olist -f data/olist_postgres_v17.dump
+psql -h localhost -p 5432 -U postgres -d olist_project -c "SELECT COUNT(*) FROM olist.orders;"
 ```
 
-These commands assume PostgreSQL is running and the user has the necessary permissions. The restore procedure may need adjustment depending on the backup format and database configuration.
+The expected result is **99,441 records** in the `olist.orders` table.
 
-Verify the database connection:
+These commands assume PostgreSQL is running locally on port 5432 and the PostgreSQL username is `postgres`. Adjust the host, port, and username if your configuration differs.
 
-```bash
-psql -d olist -c "SELECT COUNT(*) FROM olist.orders;"
-```
-
-The database used in this project contains **99,441 records** in the `olist.orders` table.
+If you already have the same Olist dataset loaded in PostgreSQL, you may use that database instead of restoring another copy.
 
 ### Database Connection Configuration
 
-By default, the Python script connects to a PostgreSQL database named `olist` using local connection settings.
+The Python script reads database connection settings from environment variables.
 
-If different database credentials are required, configure the following environment variables:
+For macOS or Linux, configure the following:
 
 ```bash
-export DB_NAME=olist
+export DB_NAME=olist_project
 export DB_HOST=localhost
 export DB_PORT=5432
-export DB_USER=your_postgres_username
+export DB_USER=postgres
 ```
 
-If PostgreSQL requires a password, configure `DB_PASSWORD` securely.
+If using an existing database, replace `olist_project` with its exact database name. Database names are case-sensitive when supplied as connection parameters.
+
+If PostgreSQL requires a password, enter it securely:
+
+```bash
+export DB_PASSWORD="$(python -c 'import getpass; print(getpass.getpass("Enter PostgreSQL password: "))')"
+```
+
+Enter your PostgreSQL password when prompted.
 
 Do not commit database credentials or passwords to GitHub.
 
@@ -137,11 +139,11 @@ The SQL query is stored in:
 
 The query joins the orders, order_items, and products tables to calculate total product revenue and distinct order counts for each category.
 
-Results are grouped by product category and ranked by total revenue.
+Results are grouped by product category and ranked by total revenue. The Python script executes the SQL file directly, so no manual CSV export is required.
 
 ## 4. Run the Analysis
 
-After installing dependencies and restoring the PostgreSQL database, run the analysis from the repository root:
+After installing dependencies and configuring the PostgreSQL database connection, run the analysis from the repository root:
 
 ```bash
 python src/revenue_analysis.py
@@ -171,9 +173,17 @@ Top five revenue: R$ 5,266,320.62
 Top five revenue share: 40.35%
 ```
 
-The results identify the five categories generating the highest product revenue.
-
 No random sampling or machine learning model training is performed. Therefore, a random seed is not required.
+
+### Reproducibility Verification
+
+On November 29, 2026, a team member tested the project using a fresh GitHub clone and a newly created Python virtual environment on a separate Mac.
+
+The test successfully installed the dependencies, connected to an existing Olist database running PostgreSQL 16.15, executed the SQL query through Python, and regenerated all three output files.
+
+All reported revenue figures, category rankings, and distinct order counts matched the original results. Both regenerated CSV files were identical to the committed versions.
+
+The included PostgreSQL 17 backup could not be restored using PostgreSQL 16's command-line tools. Therefore, the analysis was reproduced using the existing Olist database, while restoration of the included backup remains unverified on this test machine.
 
 ## 5. Where Results Live
 
@@ -181,25 +191,29 @@ The Python script automatically generates output files in the `outputs/` directo
 
 | File | Description |
 |---|---|
-| `outputs/category_revenue.csv` | Revenue and distinct order counts for all 73 product categories |
-| `outputs/top_5_categories.csv` | Five highest-revenue categories |
+| `outputs/category_revenue.csv` | Revenue and distinct order counts for all 73 categories; supports total categorized revenue |
+| `outputs/top_5_categories.csv` | Five highest-revenue categories; supports category rankings, order counts, and top-five revenue |
 | `outputs/top_10_revenue.png` | Horizontal bar chart of the top 10 categories by revenue |
+
+The top-five revenue share is calculated by the Python script using the category revenue results and is displayed in the terminal output.
 
 ### Supporting Files
 
 | File | Description |
 |---|---|
+| `data/olist_postgres_v17.dump` | PostgreSQL database backup |
 | `sql/category_revenue.sql` | SQL query used for data extraction |
 | `src/revenue_analysis.py` | Python analysis and visualization script |
-| `requirements.txt` | Required Python dependencies |
-| `ai/prompts/2026-11-29_seller_support.md` | AI prompt, response, and human-review documentation |
+| `requirements.txt` | Exact Python dependency versions |
+| `ai/prompts/2026-11-26_findings_review.md` | AI-assisted review of findings and business communication |
+| `ai/prompts/2026-11-29_seller_support.md` | AI-assisted seller-support recommendations and human-review documentation |
 
 ### AI Component
 
-ChatGPT was used to help develop preliminary seller-support recommendations based on the validated analytical results.
+ChatGPT was used to review how the analytical findings were communicated to a nontechnical business audience and to help develop preliminary seller-support recommendations based on the validated results.
 
 The AI component does not generate or replace the revenue calculations performed using SQL and Python.
 
-The recommendations are reviewed by the project team to ensure they are consistent with the available data and do not introduce unsupported claims.
+The recommendations are subject to team review to ensure they are consistent with the available data and do not introduce unsupported claims.
 
 Revenue rankings are intended to identify categories for further evaluation rather than independently establish seller-support needs.
